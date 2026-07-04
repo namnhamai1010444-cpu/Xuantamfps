@@ -1,0 +1,174 @@
+if getgenv().FpsCap == nil then getgenv().FpsCap = 30 end
+if getgenv().DeleteUI == nil then getgenv().DeleteUI = true end
+if getgenv().DeleteBreakable == nil then getgenv().DeleteBreakable = true end
+
+if setfpscap then 
+    setfpscap(getgenv().FpsCap) 
+end
+
+local RunService = game:GetService("RunService")
+local CoreGui = game:GetService("CoreGui")
+local Players = game:GetService("Players")
+local Workspace = game:GetService("Workspace")
+local Lighting = game:GetService("Lighting")
+
+RunService:Set3dRenderingEnabled(true)
+
+if CoreGui:FindFirstChild("LowFPSCounter") then CoreGui.LowFPSCounter:Destroy() end
+if CoreGui:FindFirstChild("LeftFPSCounter") then CoreGui.LeftFPSCounter:Destroy() end
+
+local ScreenGui1 = Instance.new("ScreenGui")
+ScreenGui1.Name = "LowFPSCounter"
+ScreenGui1.ResetOnSpawn = false
+ScreenGui1.Parent = CoreGui
+
+local Frame1 = Instance.new("Frame")
+Frame1.Size = UDim2.new(0, 80, 0, 30)
+Frame1.Position = UDim2.new(0, 10, 0, 10)
+Frame1.BackgroundColor3 = Color3.fromRGB(15, 15, 15)
+Frame1.BackgroundTransparency = 0.3
+Frame1.BorderSizePixel = 0
+Frame1.Parent = ScreenGui1
+
+local UICorner1 = Instance.new("UICorner")
+UICorner1.CornerRadius = UDim.new(0, 4)
+UICorner1.Parent = Frame1
+
+local FPSLabel1 = Instance.new("TextLabel")
+FPSLabel1.Size = UDim2.new(1, 0, 1, 0)
+FPSLabel1.BackgroundTransparency = 1
+FPSLabel1.TextColor3 = Color3.fromRGB(255, 60, 60)
+FPSLabel1.Font = Enum.Font.Code
+FPSLabel1.TextSize = 14
+FPSLabel1.Text = "FPS: --"
+FPSLabel1.Parent = Frame1
+
+local ScreenGui2 = Instance.new("ScreenGui")
+ScreenGui2.Name = "LeftFPSCounter"
+ScreenGui2.ResetOnSpawn = false
+ScreenGui2.Parent = CoreGui
+
+local Frame2 = Instance.new("Frame")
+Frame2.Size = UDim2.new(0, 75, 0, 25)
+Frame2.Position = UDim2.new(0, 10, 0, 45)
+Frame2.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+Frame2.BackgroundTransparency = 0.4
+Frame2.BorderSizePixel = 0
+Frame2.Parent = ScreenGui2
+
+local UICorner2 = Instance.new("UICorner")
+UICorner2.CornerRadius = UDim.new(0, 4)
+UICorner2.Parent = Frame2
+
+local FPSLabel2 = Instance.new("TextLabel")
+FPSLabel2.Size = UDim2.new(1, 0, 1, 0)
+FPSLabel2.BackgroundTransparency = 1
+FPSLabel2.TextColor3 = Color3.fromRGB(0, 255, 150)
+FPSLabel2.Font = Enum.Font.SourceSansBold
+FPSLabel2.TextSize = 13
+FPSLabel2.Text = "-- FPS"
+FPSLabel2.Parent = Frame2
+
+local lastUpdate = os.clock()
+local frameCount = 0
+RunService.RenderStepped:Connect(function()
+    frameCount = frameCount + 1
+    local now = os.clock()
+    if now - lastUpdate >= 1 then
+        local fps = math.floor(frameCount / (now - lastUpdate))
+        FPSLabel1.Text = "FPS: " .. tostring(fps)
+        FPSLabel2.Text = tostring(fps) .. " FPS"
+        frameCount = 0
+        lastUpdate = now
+    end
+end)
+
+settings().Rendering.QualityLevel = Enum.QualityLevel.Level01
+Lighting.GlobalShadows = false
+Lighting.FogEnd = 9e9
+for _, effect in pairs(Lighting:GetChildren()) do
+    if effect:IsA("PostEffect") or effect:IsA("BloomEffect") or effect:IsA("BlurEffect") or effect:IsA("SunRaysEffect") or effect:IsA("ColorCorrectionEffect") then
+        effect.Enabled = false
+    end
+end
+
+local localPlayer = Players.LocalPlayer
+
+local function TotalPurge(object)
+    if localPlayer and localPlayer.Character and object:IsDescendantOf(localPlayer.Character) then 
+        return 
+    end
+
+    if object:IsA("BasePart") then
+        object.Transparency = 1
+        object.CastShadow = false
+        object.Material = Enum.Material.SmoothPlastic
+    elseif object:IsA("MeshPart") or object:IsA("SpecialMesh") then
+        object.Transparency = 1
+    elseif object:IsA("Texture") or object:IsA("Decal") or object:IsA("Beam") or object:IsA("Attachment") then
+        if getgenv().DeleteBreakable then
+            object:Destroy()
+        end
+    elseif object:IsA("ParticleEmitter") or object:IsA("Trail") or object:IsA("Smoke") or object:IsA("Sparkles") or object:IsA("Fire") then
+        if getgenv().DeleteBreakable then
+            object.Enabled = false
+        end
+    elseif object:IsA("BillboardGui") or object:IsA("SurfaceGui") then
+        if getgenv().DeleteBreakable then
+            object:Destroy()
+        end
+    end
+end
+
+local descendants = Workspace:GetDescendants()
+task.spawn(function()
+    for i, v in pairs(descendants) do
+        pcall(TotalPurge, v)
+        if i % 100 == 0 then 
+            task.wait()
+        end
+    end
+end)
+
+Workspace.DescendantAdded:Connect(function(v)
+    pcall(TotalPurge, v)
+end)
+
+local function RemoveOtherPlayer(player)
+    if player ~= localPlayer then
+        if player.Character then
+            pcall(function() player.Character:Destroy() end)
+        end
+        player.CharacterAdded:Connect(function(char)
+            task.wait()
+            if player ~= localPlayer then
+                pcall(function() char:Destroy() end)
+            end
+        end)
+    end
+end
+
+for _, p in pairs(Players:GetPlayers()) do
+    RemoveOtherPlayer(p)
+end
+Players.PlayerAdded:Connect(RemoveOtherPlayer)
+
+if localPlayer and getgenv().DeleteUI then
+    local playerGui = localPlayer:WaitForChild("PlayerGui")
+    
+    local function CleanGameUI()
+        for _, gui in pairs(playerGui:GetChildren()) do
+            if gui:IsA("ScreenGui") and gui.Name ~= "LowFPSCounter" and gui.Name ~= "LeftFPSCounter" then
+                local nameLower = gui.Name:lower()
+                if nameLower:find("shop") or nameLower:find("event") or nameLower:find("menu") or 
+                   nameLower:find("sidebar") or nameLower:find("quest") or nameLower:find("rank") or 
+                   nameLower:find("reward") or nameLower:find("leaderboard") or nameLower:find("trading") then
+                    gui.Enabled = false
+                end
+            end
+        end
+    end
+    
+    CleanGameUI()
+    playerGui.ChildAdded:Connect(CleanGameUI)
+end
