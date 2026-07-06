@@ -14,6 +14,23 @@ pcall(function()
     end)
 end)
 
+pcall(function()
+    local hook
+    hook = hookmetamethod(game, "__namecall", function(self, ...)
+        local method = getnamecallmethod()
+        local args = {...}
+        if not checkcaller() then
+            if method == "Kick" or method == "kick" then
+                return nil
+            end
+            if tostring(self) == "CrashRemote" or tostring(self) == "CheckRemote" then
+                return nil
+            end
+        end
+        return hook(self, ...)
+    end)
+end)
+
 local RunService = game:GetService("RunService")
 local CoreGui = game:GetService("CoreGui")
 local Players = game:GetService("Players")
