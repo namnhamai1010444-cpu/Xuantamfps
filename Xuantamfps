@@ -6,6 +6,14 @@ if setfpscap then
     setfpscap(getgenv().FpsCap) 
 end
 
+local VirtualUser = game:GetService("VirtualUser")
+pcall(function()
+    game:GetService("Players").LocalPlayer.Idled:Connect(function()
+        VirtualUser:CaptureController()
+        VirtualUser:ClickButton2(Vector2.new())
+    end)
+end)
+
 local RunService = game:GetService("RunService")
 local CoreGui = game:GetService("CoreGui")
 local Players = game:GetService("Players")
