@@ -1,0 +1,16 @@
+{
+  "name": "xuantam-rejoin-web",
+  "version": "1.0.0",
+  "description": "XUANTAM Rejoin & PS99 Track Dashboard",
+  "main": "server.js",
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.21.1",
+    "ws": "^8.18.0"
+  }
+}
