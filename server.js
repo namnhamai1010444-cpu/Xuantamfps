@@ -13,7 +13,7 @@ const BRAND_NAME = process.env.BRAND_NAME || "XUANTAM";
 
 const app = express();
 app.use(express.json({ limit: "12mb" }));
-app.use(express.static(path.join(__dirname, "public")));
+app.use(express.static(path.join(__dirname, "Public")));
 
 // ===================== AUTH HELPERS =====================
 function signToken(username) {
